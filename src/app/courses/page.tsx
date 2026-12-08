@@ -3,6 +3,7 @@ import { CourseCard } from "@/components/CourseCard";
 import { CourseMap } from "@/components/CourseMap";
 import { Header } from "@/components/Header";
 import { storeById } from "@/lib/data";
+import { getKakaoJavascriptAppKey } from "@/lib/kakao";
 import { durationOptions, parseCourseParams, startOptions, styleOptions } from "@/lib/params";
 import { recommendCourses } from "@/lib/recommend";
 
@@ -35,7 +36,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
   const featuredStores = featuredCourse?.stopIds
     .map((id) => storeById.get(id))
     .filter((store) => store !== undefined) ?? [];
-  const apiKey = process.env.NEXT_PUBLIC_KAKAO_MAP_JAVASCRIPT_KEY;
+  const apiKey = getKakaoJavascriptAppKey();
 
   return (
     <>
