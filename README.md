@@ -16,10 +16,19 @@ npm run dev
 
 ## 환경변수
 
-- `NEXT_PUBLIC_KAKAO_MAP_JAVASCRIPT_KEY`: 브라우저 지도 전용 JavaScript 키. Kakao Developers에서 운영 도메인을 제한해야 합니다.
+- `KAKAO_MAP_JAVASCRIPT_APP_KEY`: 브라우저 지도 전용 JavaScript 키. JavaScript SDK가 브라우저에서 키를 사용하므로 공개 식별자이며, Kakao Developers에서 운영 도메인을 반드시 제한해야 합니다.
 - `KAKAO_MAP_REST_API_KEY`: 서버 전용 REST 키. 클라이언트 번들에 포함되지 않습니다.
 
-실제 키는 저장소에 커밋하지 마세요. `.env.example`에는 변수 이름만 기록합니다.
+실제 키는 저장소나 채팅에 남기지 마세요. `.env.example`에는 변수 이름만 기록합니다. Grok Build에서는 앱의 안전한 시크릿 입력 폼에 `KAKAO_MAP_JAVASCRIPT_APP_KEY` 값을 추가합니다. `NEXT_PUBLIC_` 접두사는 플랫폼의 앱 시크릿 바인딩 예약 규칙과 충돌하고 이전 키를 뜻하지 않게 재사용할 수 있으므로 호환 폴백도 제공하지 않습니다.
+
+카카오 개발자 콘솔에서는 다음 순서로 공개 앱 도메인을 제한합니다.
+
+1. 앱 관리에서 사용할 앱을 선택합니다.
+2. **앱 → 플랫폼 키 → JavaScript 키**로 이동해 지도용 JavaScript 키를 선택합니다.
+3. **JavaScript SDK 도메인**에 `https://seongsu-course.apps.grok.bot`을 등록하고 저장합니다.
+4. REST API 키나 어드민 키가 아닌 해당 JavaScript 키만 `KAKAO_MAP_JAVASCRIPT_APP_KEY` 값으로 추가합니다.
+
+공식 안내: [앱과 JavaScript 키 설정](https://developers.kakao.com/docs/ko/app-setting/app), [JavaScript SDK 시작하기](https://developers.kakao.com/docs/ko/javascript/getting-started)
 
 ## 품질 확인
 
