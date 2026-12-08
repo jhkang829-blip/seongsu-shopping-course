@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CourseCard } from "@/components/CourseCard";
+import { CourseMap } from "@/components/CourseMap";
 import { Header } from "@/components/Header";
+import { storeById } from "@/lib/data";
 import { durationOptions, parseCourseParams, startOptions, styleOptions } from "@/lib/params";
 import { recommendCourses } from "@/lib/recommend";
 
@@ -29,6 +31,11 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
   const durationLabel = durationOptions.find((option) => option.value === params.duration)?.label;
   const styleLabels = params.styles.map((style) => styleOptions.find((option) => option.value === style)?.label).join(" · ");
   const detailQuery = `?start=${params.start}&duration=${params.duration}&styles=${params.styles.join(",")}`;
+  const featuredCourse = result.items[0]?.course ?? result.fallback?.course;
+  const featuredStores = featuredCourse?.stopIds
+    .map((id) => storeById.get(id))
+    .filter((store) => store !== undefined) ?? [];
+  const apiKey = process.env.NEXT_PUBLIC_KAKAO_MAP_JAVASCRIPT_KEY;
 
   return (
     <>
@@ -42,6 +49,15 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
           <Link href={`/?start=${params.start}&duration=${params.duration}&styles=${params.styles.join(",")}`} className="outlineLink">조건 바꾸기</Link>
         </div>
         <div className="conditionBar"><span>⌖ {startLabel}</span><span>◷ {durationLabel}</span><span>✦ {styleLabels}</span></div>
+        {featuredCourse && (
+          <section className="resultsMapSection">
+            <div className="sectionHeading">
+              <div><p className="eyebrow">YOUR COURSE MAP</p><h2>{featuredCourse.title}</h2></div>
+              <span>마커나 매장 카드를 눌러 정보를 확인하세요</span>
+            </div>
+            <CourseMap stores={featuredStores} apiKey={apiKey} />
+          </section>
+        )}
         {result.items.length ? (
           <>
             <p className="resultCount"><b>{result.items.length}</b>개의 편집 코스를 찾았어요.</p>
