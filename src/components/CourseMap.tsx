@@ -1,13 +1,8 @@
 "use client";
 
 import Script from "next/script";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  createKakaoSdkUrl,
-  getKakaoMapNotice,
-  scheduleKakaoSdkTimeout,
-  type KakaoSdkStatus,
-} from "@/lib/kakao-map-client";
+import { useCallback, useRef, useState } from "react";
+import { createKakaoSdkUrl, getKakaoMapNotice, type KakaoSdkStatus } from "@/lib/kakao-map-client";
 import type { Store } from "@/lib/types";
 
 type KakaoLatLng = object;
@@ -20,7 +15,6 @@ declare global {
   interface Window {
     kakao?: {
       maps: {
-        load: (callback: () => void) => void;
         Map: new (element: HTMLElement, options: object) => KakaoMap;
         LatLng: new (lat: number, lng: number) => KakaoLatLng;
         LatLngBounds: new () => { extend: (point: KakaoLatLng) => void };
@@ -44,71 +38,45 @@ export function CourseMap({ stores, apiKey }: { stores: Store[]; apiKey?: string
   const selectedStore = stores.find((store) => store.id === selectedId) ?? stores[0];
 
   const handleSdkAvailable = useCallback(() => {
-    if (typeof window.kakao?.maps?.load !== "function") {
+    const maps = window.kakao?.maps;
+    if (!mapRef.current || !stores.length || initializationStartedRef.current) return;
+    if (typeof maps?.Map !== "function" || typeof maps.LatLng !== "function") {
       setSdkStatus("error");
       return;
     }
-    setSdkStatus("loaded");
-  }, []);
-
-  useEffect(() => {
-    if (!apiKey) return;
-    return scheduleKakaoSdkTimeout(() => {
-      setSdkStatus((current) => current === "ready" || current === "error" ? current : "error");
-    });
-  }, [apiKey]);
-
-  useEffect(() => {
-    if (
-      sdkStatus !== "loaded"
-      || !mapRef.current
-      || !window.kakao
-      || !stores.length
-      || initializationStartedRef.current
-    ) return;
 
     initializationStartedRef.current = true;
     try {
-      window.kakao.maps.load(() => {
-        try {
-          if (!mapRef.current || !window.kakao) {
-            setSdkStatus("error");
-            return;
-          }
-          const { maps } = window.kakao;
-          const points = stores.map((store) => new maps.LatLng(store.lat, store.lng));
-          const map = new maps.Map(mapRef.current, { center: points[0], level: 5 });
-          mapInstanceRef.current = map;
-          const bounds = new maps.LatLngBounds();
-          points.forEach((point) => bounds.extend(point));
-          stores.forEach((store, index) => {
-            const marker = new maps.Marker({ map, position: points[index], title: `${index + 1}. ${store.name}` });
-            const content = document.createElement("div");
-            content.className = "kakaoInfo";
-            const name = document.createElement("strong");
-            name.textContent = store.name;
-            const address = document.createElement("span");
-            address.textContent = store.address;
-            const description = document.createElement("p");
-            description.textContent = store.shortDescription;
-            content.append(name, address, description);
-            const infoWindow = new maps.InfoWindow({ content, removable: true });
-            maps.event.addListener(marker, "click", () => {
-              setSelectedId(store.id);
-              infoWindow.open(map, marker);
-            });
-          });
-          new maps.Polyline({ map, path: points, strokeWeight: 4, strokeColor: "#ff5a35", strokeOpacity: 0.9, strokeStyle: "shortdash" });
-          map.setBounds(bounds);
-          setSdkStatus("ready");
-        } catch {
-          setSdkStatus("error");
-        }
+      const points = stores.map((store) => new maps.LatLng(store.lat, store.lng));
+      const map = new maps.Map(mapRef.current, { center: points[0], level: 5 });
+      mapInstanceRef.current = map;
+      const bounds = new maps.LatLngBounds();
+      points.forEach((point) => bounds.extend(point));
+      stores.forEach((store, index) => {
+        const marker = new maps.Marker({ map, position: points[index], title: `${index + 1}. ${store.name}` });
+        const content = document.createElement("div");
+        content.className = "kakaoInfo";
+        const name = document.createElement("strong");
+        name.textContent = store.name;
+        const address = document.createElement("span");
+        address.textContent = store.address;
+        const description = document.createElement("p");
+        description.textContent = store.shortDescription;
+        content.append(name, address, description);
+        const infoWindow = new maps.InfoWindow({ content, removable: true });
+        maps.event.addListener(marker, "click", () => {
+          setSelectedId(store.id);
+          infoWindow.open(map, marker);
+        });
       });
+      new maps.Polyline({ map, path: points, strokeWeight: 4, strokeColor: "#ff5a35", strokeOpacity: 0.9, strokeStyle: "shortdash" });
+      map.setBounds(bounds);
+      setSdkStatus("ready");
     } catch {
-      queueMicrotask(() => setSdkStatus("error"));
+      initializationStartedRef.current = false;
+      setSdkStatus("error");
     }
-  }, [sdkStatus, stores]);
+  }, [stores]);
 
   function selectStore(store: Store) {
     setSelectedId(store.id);
