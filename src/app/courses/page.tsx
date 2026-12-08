@@ -36,7 +36,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
   const featuredStores = featuredCourse?.stopIds
     .map((id) => storeById.get(id))
     .filter((store) => store !== undefined) ?? [];
-  const apiKey = getKakaoJavascriptAppKey();
+  const apiKey = await getKakaoJavascriptAppKey();
 
   return (
     <>

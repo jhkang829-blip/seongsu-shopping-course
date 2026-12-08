@@ -1,11 +1,15 @@
 import "server-only";
+import { connection } from "next/server";
+
+const javascriptAppKeyName = "KAKAO_MAP_JAVASCRIPT_APP_KEY";
 
 /**
  * Kakao JavaScript keys are public browser identifiers by design. Reading the
- * value here keeps it out of source control and limits environment access to
- * the server boundary; the SDK loader receives it only on map pages.
+ * value on each request keeps a replaced hosting secret in effect and avoids
+ * freezing the previous key into a prerendered page.
  */
-export function getKakaoJavascriptAppKey() {
-  const value = process.env.KAKAO_MAP_JAVASCRIPT_APP_KEY?.trim();
+export async function getKakaoJavascriptAppKey() {
+  await connection();
+  const value = process.env[javascriptAppKeyName]?.trim();
   return value || undefined;
 }
