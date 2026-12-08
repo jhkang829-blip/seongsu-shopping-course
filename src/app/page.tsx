@@ -24,7 +24,7 @@ export default function Home() {
           <Suspense fallback={<p>선택지를 준비하고 있어요.</p>}><PreferenceForm /></Suspense>
         </section>
         <section className="promise">
-          <span>01</span><p>직접 고른<br /><b>20개 숍</b></p>
+          <span>01</span><p>직접 고른<br /><b>21개 숍</b></p>
           <span>02</span><p>검증된<br /><b>6개 코스</b></p>
           <span>03</span><p>로그인 없이<br /><b>바로 출발</b></p>
         </section>

@@ -4,16 +4,26 @@ import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/types";
 
+type KakaoLatLng = object;
+type KakaoMap = {
+  setBounds: (bounds: unknown) => void;
+  panTo: (point: KakaoLatLng) => void;
+};
+
 declare global {
   interface Window {
     kakao?: {
       maps: {
         load: (callback: () => void) => void;
-        Map: new (element: HTMLElement, options: object) => { setBounds: (bounds: unknown) => void };
-        LatLng: new (lat: number, lng: number) => unknown;
-        LatLngBounds: new () => { extend: (point: unknown) => void };
-        Marker: new (options: object) => unknown;
+        Map: new (element: HTMLElement, options: object) => KakaoMap;
+        LatLng: new (lat: number, lng: number) => KakaoLatLng;
+        LatLngBounds: new () => { extend: (point: KakaoLatLng) => void };
+        Marker: new (options: object) => object;
+        InfoWindow: new (options: { content: HTMLElement; removable?: boolean }) => {
+          open: (map: KakaoMap, marker: object) => void;
+        };
         Polyline: new (options: object) => unknown;
+        event: { addListener: (target: object, event: string, callback: () => void) => void };
       };
     };
   }
@@ -21,47 +31,117 @@ declare global {
 
 export function CourseMap({ stores, apiKey }: { stores: Store[]; apiKey?: string }) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const [loaded, setLoaded] = useState(false);
+  const mapInstanceRef = useRef<KakaoMap | null>(null);
+  const [sdkStatus, setSdkStatus] = useState<"idle" | "loaded" | "ready" | "error">("idle");
+  const [selectedId, setSelectedId] = useState(stores[0]?.id ?? "");
+  const selectedStore = stores.find((store) => store.id === selectedId) ?? stores[0];
 
   useEffect(() => {
-    if (!loaded || !mapRef.current || !window.kakao) return;
+    if (sdkStatus !== "loaded" || !mapRef.current || !window.kakao || !stores.length) return;
     window.kakao.maps.load(() => {
       if (!mapRef.current || !window.kakao) return;
       const { maps } = window.kakao;
       const points = stores.map((store) => new maps.LatLng(store.lat, store.lng));
       const map = new maps.Map(mapRef.current, { center: points[0], level: 5 });
+      mapInstanceRef.current = map;
       const bounds = new maps.LatLngBounds();
       points.forEach((point) => bounds.extend(point));
       stores.forEach((store, index) => {
-        new maps.Marker({ map, position: points[index], title: `${index + 1}. ${store.name}` });
+        const marker = new maps.Marker({ map, position: points[index], title: `${index + 1}. ${store.name}` });
+        const content = document.createElement("div");
+        content.className = "kakaoInfo";
+        const name = document.createElement("strong");
+        name.textContent = store.name;
+        const address = document.createElement("span");
+        address.textContent = store.address;
+        const description = document.createElement("p");
+        description.textContent = store.shortDescription;
+        content.append(name, address, description);
+        const infoWindow = new maps.InfoWindow({ content, removable: true });
+        maps.event.addListener(marker, "click", () => {
+          setSelectedId(store.id);
+          infoWindow.open(map, marker);
+        });
       });
       new maps.Polyline({ map, path: points, strokeWeight: 4, strokeColor: "#ff5a35", strokeOpacity: 0.9, strokeStyle: "shortdash" });
       map.setBounds(bounds);
+      setSdkStatus("ready");
     });
-  }, [loaded, stores]);
+  }, [sdkStatus, stores]);
+
+  function selectStore(store: Store) {
+    setSelectedId(store.id);
+    if (mapInstanceRef.current && window.kakao) {
+      mapInstanceRef.current.panTo(new window.kakao.maps.LatLng(store.lat, store.lng));
+    }
+  }
+
+  if (!stores.length) return null;
+
+  const latitudes = stores.map((store) => store.lat);
+  const longitudes = stores.map((store) => store.lng);
+  const minLat = Math.min(...latitudes);
+  const maxLat = Math.max(...latitudes);
+  const minLng = Math.min(...longitudes);
+  const maxLng = Math.max(...longitudes);
+  const latRange = Math.max(maxLat - minLat, 0.002);
+  const lngRange = Math.max(maxLng - minLng, 0.002);
 
   return (
-    <div className="mapShell">
-      <div className="fallbackMap" aria-label="매장 위치를 직선으로 연결한 대체 지도">
-        <div className="mapGrid" />
-        <svg viewBox="0 0 400 260" role="img" aria-label="방문 순서 연결선">
-          <polyline points={stores.map((_, index) => `${55 + index * (290 / Math.max(stores.length - 1, 1))},${70 + (index % 2) * 110}`).join(" ")} />
-        </svg>
-        {stores.map((store, index) => (
-          <span key={store.id} className="mapPin" style={{ left: `${10 + index * (76 / Math.max(stores.length - 1, 1))}%`, top: `${20 + (index % 2) * 42}%` }}>{index + 1}</span>
-        ))}
-        {!apiKey && <p className="mapNotice">지도 키가 없어 안전한 직선 경로로 표시합니다.</p>}
+    <div className="courseMap">
+      <div className="mapShell">
+        <div className="fallbackMap" aria-label="성수동 매장 위치 지도">
+          <div className="mapGrid" />
+          <div className="fallbackDistrict">SEONGSU-DONG<br /><small>성수동</small></div>
+          {stores.map((store, index) => {
+            const left = 10 + ((store.lng - minLng) / lngRange) * 80;
+            const top = 10 + ((maxLat - store.lat) / latRange) * 72;
+            return (
+              <button
+                type="button"
+                key={store.id}
+                className={`mapPin ${selectedId === store.id ? "selected" : ""}`}
+                style={{ left: `${left}%`, top: `${top}%` }}
+                onClick={() => selectStore(store)}
+                aria-label={`${store.name} 위치 보기`}
+              >
+                {index + 1}
+              </button>
+            );
+          })}
+          {sdkStatus !== "ready" && (
+            <p className="mapNotice">
+              {apiKey && sdkStatus !== "error" ? "카카오 지도를 불러오는 중입니다." : "성수동 자체 좌표 지도로 표시합니다."}
+            </p>
+          )}
+        </div>
+        {apiKey && (
+          <>
+            <Script
+              src={`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(apiKey)}&autoload=false`}
+              strategy="afterInteractive"
+              onReady={() => setSdkStatus("loaded")}
+              onError={() => setSdkStatus("error")}
+            />
+            <div ref={mapRef} className={`kakaoMap ${sdkStatus === "ready" ? "ready" : ""}`} aria-label="카카오 지도" />
+          </>
+        )}
       </div>
-      {apiKey && (
-        <>
-          <Script
-            src={`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(apiKey)}&autoload=false`}
-            strategy="afterInteractive"
-            onLoad={() => setLoaded(true)}
-            onError={() => setLoaded(false)}
-          />
-          <div ref={mapRef} className="kakaoMap" aria-label="카카오 지도" />
-        </>
+      <div className="mapStoreCards" aria-label="지도에 표시된 매장">
+        {stores.map((store, index) => (
+          <button type="button" className={selectedId === store.id ? "selected" : ""} onClick={() => selectStore(store)} key={store.id}>
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <strong>{store.name}</strong>
+            <small>{store.address}</small>
+          </button>
+        ))}
+      </div>
+      {selectedStore && (
+        <article className="selectedStore" aria-live="polite">
+          <span>SELECTED STORE</span>
+          <div><h3>{selectedStore.name}</h3><p>{selectedStore.address}</p></div>
+          <p>{selectedStore.shortDescription}</p>
+        </article>
       )}
     </div>
   );

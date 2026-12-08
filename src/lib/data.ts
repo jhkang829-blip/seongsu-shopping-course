@@ -9,7 +9,7 @@ const names = [
   "뉴웨이브", "올드앤뉴", "서울 에디션", "커먼그라운드 숍", "포레스트 캐비닛",
 ];
 
-export const stores: Store[] = names.map((name, index) => {
+const sampleStores: Store[] = names.map((name, index) => {
   const category = styles[index % styles.length];
   const lat = 37.544 + (index % 5) * 0.0014;
   const lng = 127.044 + Math.floor(index / 5) * 0.0017;
@@ -34,6 +34,32 @@ export const stores: Store[] = names.map((name, index) => {
   };
 });
 
+export const stores: Store[] = [
+  ...sampleStores,
+  {
+    id: "sunlove-links-seongsu",
+    slug: "sunlove-links-seongsu",
+    name: "썬러브 링크스 성수",
+    shortDescription: "20대가 선호할 만한 스트릿 패션 제품을 판매",
+    category: "street",
+    styleTags: ["street", "select"],
+    address: "서울 성동구 연무장18길 14 1층, 지하1층",
+    // Address: SUNLOVE official store page. Coordinates: public-data listing for
+    // building 1120011500102690077005844 (소상공인시장진흥공단 상가정보).
+    // Sources: https://sunlovetour.com/stores, https://udw.purpleo.kr/article/39155
+    lat: 37.53942,
+    lng: 127.061813,
+    hours: "매일 12:00–20:00",
+    officialUrl: "https://sunlovetour.com/stores",
+    dwellMinutes: 30,
+    sourceNote: "공식 매장 페이지 주소 및 소상공인시장진흥공단 상가정보 기반 건물 좌표",
+    imageRightsNote: "서비스 자체 제작 그래픽 사용",
+    verifiedAt: "2026-12-08",
+    status: "verified",
+    kakaoPlaceUrl: `https://map.kakao.com/?q=${encodeURIComponent("썬러브 링크스 성수")}`,
+  },
+];
+
 export const startPoints: Record<StartPointCode, { name: string; lat: number; lng: number }> = {
   seongsu: { name: "성수역", lat: 37.544581, lng: 127.055961 },
   seoul_forest: { name: "서울숲역", lat: 37.543617, lng: 127.044672 },
@@ -52,7 +78,7 @@ export const courses: Course[] = [
     summary: "데님부터 그래픽 웨어까지 성수의 활기를 한 바퀴",
     startPoint: "seongsu", durationBucket: 180, estimatedTotalMinutes: 165, estimatedWalkMinutes: 34,
     styleTags: ["street", "select"], editorScore: 91, editorNote: "서로 다른 스트리트 무드를 비교하는 재미가 선명해요",
-    verifiedAt, status: "published", stopIds: ["store-2", "store-7", "store-11", "store-14"],
+    verifiedAt, status: "published", stopIds: ["sunlove-links-seongsu", "store-2", "store-7", "store-11", "store-14"],
   },
   {
     id: "course-3", slug: "seongsu-all-day", title: "성수 패션 올데이",

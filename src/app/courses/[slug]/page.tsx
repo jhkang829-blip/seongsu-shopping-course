@@ -53,7 +53,7 @@ export default async function CourseDetailPage({ params, searchParams }: PagePro
         <section className="mapSection">
           <div className="sectionHeading"><div><p className="eyebrow">ROUTE MAP</p><h2>한눈에 보는 동선</h2></div><span>번호 순서대로 걸어보세요</span></div>
           <CourseMap stores={stops} apiKey={apiKey} />
-          <p className="mapPolicy">매장 좌표는 독립적으로 큐레이션한 샘플입니다. 경로 API 응답은 저장하지 않습니다.</p>
+          <p className="mapPolicy">매장 좌표는 자체 큐레이션 데이터입니다. 경로 API 응답은 저장하지 않습니다.</p>
         </section>
         <section className="stopsSection">
           <div className="sectionHeading"><div><p className="eyebrow">THE STOPS</p><h2>오늘 들를 곳</h2></div></div>
