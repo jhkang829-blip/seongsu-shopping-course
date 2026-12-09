@@ -36,7 +36,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
   const featuredStores = featuredCourse?.stopIds
     .map((id) => storeById.get(id))
     .filter((store) => store !== undefined) ?? [];
-  const apiKey = await getKakaoJavascriptAppKey();
+  const { apiKey, fingerprint } = await getKakaoJavascriptAppKey();
 
   return (
     <>
@@ -56,7 +56,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
               <div><p className="eyebrow">YOUR COURSE MAP</p><h2>{featuredCourse.title}</h2></div>
               <span>마커나 매장 카드를 눌러 정보를 확인하세요</span>
             </div>
-            <CourseMap stores={featuredStores} apiKey={apiKey} />
+            <CourseMap stores={featuredStores} apiKey={apiKey} keyFingerprint={fingerprint} />
           </section>
         )}
         {result.items.length ? (

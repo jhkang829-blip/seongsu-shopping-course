@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { fingerprintKakaoKey } from "./kakao-map-client";
 
 const javascriptAppKeyName = "KAKAO_MAP_JAVASCRIPT_APP_KEY";
 
@@ -10,6 +11,7 @@ const javascriptAppKeyName = "KAKAO_MAP_JAVASCRIPT_APP_KEY";
  */
 export async function getKakaoJavascriptAppKey() {
   await connection();
-  const value = process.env[javascriptAppKeyName]?.trim();
-  return value || undefined;
+  const raw = process.env[javascriptAppKeyName];
+  const apiKey = raw?.trim() || undefined;
+  return { apiKey, fingerprint: fingerprintKakaoKey(raw) };
 }
