@@ -3,7 +3,6 @@ import { CourseCard } from "@/components/CourseCard";
 import { CourseMap } from "@/components/CourseMap";
 import { Header } from "@/components/Header";
 import { storeById } from "@/lib/data";
-import { getKakaoJavascriptAppKey } from "@/lib/kakao";
 import { durationOptions, parseCourseParams, startOptions, styleOptions } from "@/lib/params";
 import { recommendCourses } from "@/lib/recommend";
 
@@ -36,8 +35,6 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
   const featuredStores = featuredCourse?.stopIds
     .map((id) => storeById.get(id))
     .filter((store) => store !== undefined) ?? [];
-  const { apiKey, fingerprint } = await getKakaoJavascriptAppKey();
-
   return (
     <>
       <Header />
@@ -56,7 +53,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
               <div><p className="eyebrow">YOUR COURSE MAP</p><h2>{featuredCourse.title}</h2></div>
               <span>마커나 매장 카드를 눌러 정보를 확인하세요</span>
             </div>
-            <CourseMap stores={featuredStores} apiKey={apiKey} keyFingerprint={fingerprint} />
+            <CourseMap stores={featuredStores} />
           </section>
         )}
         {result.items.length ? (

@@ -4,7 +4,6 @@ import { CourseMap } from "@/components/CourseMap";
 import { DetailActions } from "@/components/DetailActions";
 import { Header } from "@/components/Header";
 import { courseBySlug, startPoints, storeById } from "@/lib/data";
-import { getKakaoJavascriptAppKey } from "@/lib/kakao";
 import { parseCourseParams } from "@/lib/params";
 
 export async function generateStaticParams() {
@@ -19,7 +18,6 @@ export default async function CourseDetailPage({ params, searchParams }: PagePro
   const stops = course.stopIds.map((id) => storeById.get(id)).filter((store) => store !== undefined);
   const firstStop = stops[0];
   const kakaoDirections = `https://map.kakao.com/link/to/${encodeURIComponent(firstStop.name)},${firstStop.lat},${firstStop.lng}`;
-  const { apiKey, fingerprint } = await getKakaoJavascriptAppKey();
   const previous = parseCourseParams({
     start: typeof rawSearch.start === "string" ? rawSearch.start : undefined,
     duration: typeof rawSearch.duration === "string" ? rawSearch.duration : undefined,
@@ -53,7 +51,7 @@ export default async function CourseDetailPage({ params, searchParams }: PagePro
         </div>
         <section className="mapSection">
           <div className="sectionHeading"><div><p className="eyebrow">ROUTE MAP</p><h2>한눈에 보는 동선</h2></div><span>번호 순서대로 걸어보세요</span></div>
-          <CourseMap stores={stops} apiKey={apiKey} keyFingerprint={fingerprint} />
+          <CourseMap stores={stops} />
           <p className="mapPolicy">매장 좌표는 자체 큐레이션 데이터입니다. 경로 API 응답은 저장하지 않습니다.</p>
         </section>
         <section className="stopsSection">
