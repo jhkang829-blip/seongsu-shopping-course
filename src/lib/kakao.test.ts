@@ -20,15 +20,21 @@ describe("Kakao JavaScript key lookup", () => {
 
   it("reads the current server secret on each call", async () => {
     process.env[keyName] = "replaced-public-key";
-    await expect(getKakaoJavascriptAppKey()).resolves.toBe("replaced-public-key");
+    await expect(getKakaoJavascriptAppKey()).resolves.toMatchObject({ apiKey: "replaced-public-key" });
 
     process.env[keyName] = "newer-public-key";
-    await expect(getKakaoJavascriptAppKey()).resolves.toBe("newer-public-key");
+    await expect(getKakaoJavascriptAppKey()).resolves.toMatchObject({
+      apiKey: "newer-public-key",
+      fingerprint: { length: "newer-public-key".length, head: "new", tail: "key", hasSpace: false, hasQuote: false },
+    });
     expect(connection).toHaveBeenCalled();
   });
 
-  it("treats a blank secret as missing", async () => {
+  it("treats a blank secret as missing and keeps whitespace in the fingerprint", async () => {
     process.env[keyName] = "   ";
-    await expect(getKakaoJavascriptAppKey()).resolves.toBeUndefined();
+    await expect(getKakaoJavascriptAppKey()).resolves.toEqual({
+      apiKey: undefined,
+      fingerprint: { length: 0, head: "", tail: "", hasSpace: true, hasQuote: false },
+    });
   });
 });

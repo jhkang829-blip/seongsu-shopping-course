@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { useCallback, useRef, useState } from "react";
-import { createKakaoSdkUrl, getKakaoMapNotice, type KakaoSdkStatus } from "@/lib/kakao-map-client";
+import { createKakaoSdkUrl, formatKakaoKeyFingerprint, getKakaoMapNotice, type KakaoKeyFingerprint, type KakaoSdkStatus } from "@/lib/kakao-map-client";
 import type { Store } from "@/lib/types";
 
 type KakaoLatLng = object;
@@ -29,7 +29,7 @@ declare global {
   }
 }
 
-export function CourseMap({ stores, apiKey }: { stores: Store[]; apiKey?: string }) {
+export function CourseMap({ stores, apiKey, keyFingerprint = null }: { stores: Store[]; apiKey?: string; keyFingerprint?: KakaoKeyFingerprint | null }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<KakaoMap | null>(null);
   const initializationStartedRef = useRef(false);
@@ -96,6 +96,7 @@ export function CourseMap({ stores, apiKey }: { stores: Store[]; apiKey?: string
   const latRange = Math.max(maxLat - minLat, 0.002);
   const lngRange = Math.max(maxLng - minLng, 0.002);
   const mapNotice = getKakaoMapNotice(Boolean(apiKey), sdkStatus);
+  const keyFingerprintLabel = formatKakaoKeyFingerprint(keyFingerprint);
 
   return (
     <div className="courseMap">
@@ -134,6 +135,7 @@ export function CourseMap({ stores, apiKey }: { stores: Store[]; apiKey?: string
           </>
         )}
       </div>
+      {keyFingerprintLabel && <p className="mapKeyFingerprint">{keyFingerprintLabel}</p>}
       <div className="mapStoreCards" aria-label="지도에 표시된 매장">
         {stores.map((store, index) => (
           <button type="button" className={selectedId === store.id ? "selected" : ""} onClick={() => selectStore(store)} key={store.id}>
